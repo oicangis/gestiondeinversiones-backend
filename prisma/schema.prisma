@@ -4,56 +4,125 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
 }
 
+//  ENUM 
+enum RequestStatus {
+  DRAFT               // Solicitante llenando / rechazada y devuelta
+  PENDING_ECONOMY     // Enviado al Director Económico
+  PENDING_ENTITY_HEAD // Enviado al Jefe de Entidad
+  PENDING_SPECIALIST  // Enviado al Especialista Corporativo
+  APPROVED            // Proceso finalizado con éxito
+  REJECTED            // Devuelto al solicitante para corrección
+}
+
+//  MODELOS
+
 model User {
-  id          String       @id @default(uuid())
-  username    String       @unique()
-  password    String
-  firstName   String       @map("first_name")
-  lastName    String       @map("last_name")
-  userOnRoles UserOnRole[]
-  solicitudes Solicitud[]
+  id        String  @id @default(uuid())
+  username  String  @unique
+  password  String
+  firstName String  @map("first_name")
+  lastName  String  @map("last_name")
+  email     String? @unique
+
+  entityMembers   EntityMember[]
+  createdRequests Request[]      @relation("RequestCreator")
 
   @@map("users")
 }
 
+model Entity {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+  code        String  @unique
+  active      Boolean @default(true)
+
+  members  EntityMember[]
+  requests Request[]
+
+  @@map("entities")
+}
+
 model Role {
-  id          String       @id @default(uuid())
-  name        String       @unique()
-  userOnRoles UserOnRole[]
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+
+  memberMemberships MemberOnRole[]
 
   @@map("roles")
 }
 
-model UserOnRole {
-  id     String @id @default(uuid())
-  userId String @map("user_id")
-  roleId String @map("role_id")
-  user   User   @relation(fields: [userId], references: [id])
-  role   Role   @relation(fields: [roleId], references: [id])
+model EntityMember {
+  id       String @id @default(uuid())
+  userId   String @map("user_id")
+  entityId String @map("entity_id")
+  active   Boolean @default(true)
 
-  @@map("user_on_roles")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  memberOnRoles MemberOnRole[]
+
+  @@unique([userId, entityId])
+  @@index([userId])
+  @@index([entityId])
+  @@map("entity_members")
 }
 
-model Solicitud {
-  id                      String   @id @default(uuid())
-  numeroSolicitud         String   @unique @map("numero_solicitud")
-  programa                String
-  tipoInversion           String   @map("tipo_inversion")
-  descripcion             String
-  monto                   Float
-  proveedor               String
-  destino                 String
-  fundamentacion          String   @db.Text
-  estadoActual            String   @default("Borrador") @map("estado_actual")
-  pdfGeneradoUrl          String?  @map("pdf_generado_url")
-  numeroAprobacion        String?  @map("numero_aprobacion")
-  idSolicitante           String   @map("id_solicitante")
-  solicitante             User     @relation(fields: [idSolicitante], references: [id])
-  fechaCreacion           DateTime @default(now()) @map("fecha_creacion")
-  fechaUltimaModificacion DateTime @updatedAt @map("fecha_ultima_modificacion")
+model MemberOnRole {
+  memberId String @map("member_id")
+  roleId   String @map("role_id")
 
-  @@map("solicitudes")
+  member EntityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role   Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, roleId])
+  @@map("member_on_roles")
+}
+
+model Request {
+  id              String        @id @default(uuid())
+  requestNumber   String        @unique @map("request_number")
+  entityId        String        @map("entity_id")
+  creatorId       String        @map("creator_id")
+  currentHolderId String?       @map("current_holder_id")
+
+  program         String
+  investmentType  String        @map("investment_type")
+  description     String
+  amount          Float
+  provider        String
+  destination     String
+  justification   String        @db.Text
+  isReplacement   Boolean       @default(false) @map("is_replacement")
+  status          RequestStatus @default(DRAFT)
+
+  // Rechazo
+  rejectionReason       String? @map("rejection_reason")
+  rejectionObservations String? @map("rejection_observations") @db.Text
+
+  // Documentación y Firmas
+  providerOfferUrl       String?   @map("provider_offer_url")
+  finalPdfUrl            String?   @map("final_pdf_url")
+  approvalNumber         String?   @map("approval_number")
+  signedByRequestorAt    DateTime? @map("signed_by_requestor_at")
+  signedByEconomyAt      DateTime? @map("signed_by_economy_at")
+  signedByEntityHeadAt   DateTime? @map("signed_by_entity_head_at")
+  approvedBySpecialistAt DateTime? @map("approved_by_specialist_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  // Relaciones
+  entity  Entity @relation(fields: [entityId],  references: [id])
+  creator User   @relation("RequestCreator", fields: [creatorId], references: [id])
+
+  @@index([entityId])
+  @@index([status])
+  @@index([creatorId])
+  @@map("requests")
 }
