@@ -1,0 +1,24 @@
+import { IsString, IsNotEmpty, IsOptional, IsEmail, MinLength } from 'class-validator';
+
+export class CreateUserDto {
+  @IsString()
+  @IsNotEmpty({ message: 'El nombre de usuario es requerido' })
+  username!: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'La contraseña es requerida' })
+  @MinLength(6, { message: 'La contraseña debe tener al menos 6 caracteres' })
+  password!: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'El nombre es requerido' })
+  firstName!: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'El apellido es requerido' })
+  lastName!: string;
+
+  @IsEmail({}, { message: 'El correo electrónico no es válido' })
+  @IsOptional()
+  email?: string;
+}
