@@ -76,7 +76,7 @@ export class RequestsService {
     return this.prisma.request.create({
       data: {
         requestNumber,
-        entityId: to.entityId,
+        entityId: dto.entityId,
         creatorId: userId,
         program: dto.program,
         investmentType: dto.investmentType,
