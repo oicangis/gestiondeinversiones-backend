@@ -7,8 +7,8 @@ async function bootstrap() {
 
   app.enableCors({
     origin: [
-      'http://localhost:5173', // Para desarrollo local con Vite
-      'https://gestiondeinversiones.vercel.app', // <-- TU NUEVO DOMINIO DE VERCEL
+      'http://localhost:5173',
+      'https://gestiondeinversiones-frontend.vercel.app',
     ],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
